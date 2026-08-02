@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mandi Recipe Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+  :root{
+    --ink:#2b2620;
+    --ink-soft:#6b6257;
+    --paper:#ffffff;
+    --paper-warm:#fbf8f3;
+    --brass:#b8860b;
+    --brass-deep:#8f6508;
+    --oasis:#3e5c46;
+    --line:#e9e2d6;
+    --gold-tint:#f6efe2;
+    --radius:14px;
+    --shadow:0 10px 30px rgba(43,38,32,.08);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Karla',system-ui,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- Header ---------- */
+  .site-header{
+    position:relative;
+    background:var(--paper);
+    border-bottom:1px solid var(--line);
+    overflow:hidden;
+  }
+  .geo-band{
+    height:10px;
+    background:
+      repeating-linear-gradient(90deg,
+        var(--brass) 0 14px,
+        var(--gold-tint) 14px 28px,
+        var(--oasis) 28px 42px,
+        var(--gold-tint) 42px 56px);
+    opacity:.85;
+  }
+  .header-inner{
+    max-width:960px;margin:0 auto;
+    padding:42px 24px 34px;
+    display:flex;align-items:center;gap:22px;flex-wrap:wrap;
+  }
+  .star-mark{flex:0 0 auto}
+  .star-mark svg{display:block}
+  .title-block h1{
+    font-family:'Marcellus',serif;
+    font-size:clamp(1.7rem,4vw,2.5rem);
+    letter-spacing:.5px;
+    color:var(--ink);
+  }
+  .title-block .sub{
+    color:var(--brass-deep);
+    font-weight:600;font-size:.85rem;
+    letter-spacing:.22em;text-transform:uppercase;
+    margin-top:4px;
+  }
+
+  /* ---------- Layout ---------- */
+  main{max-width:960px;margin:0 auto;padding:34px 24px 70px}
+
+  /* ---------- Control card ---------- */
+  .control-card{
+    background:var(--paper-warm);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:26px 26px 22px;
+    display:grid;
+    grid-template-columns:1fr 1fr auto;
+    gap:20px;align-items:end;
+  }
+  .top-actions{
+    grid-column:1 / -1;
+    display:flex;gap:12px;flex-wrap:wrap;
+    padding-top:6px;
+    border-top:1px dashed var(--line);
+  }
+  .field label{
+    display:block;font-weight:700;font-size:.8rem;
+    letter-spacing:.12em;text-transform:uppercase;
+    color:var(--ink-soft);margin-bottom:8px;
+  }
+  select,input[type=number]{
+    width:100%;
+    font:inherit;font-size:1.05rem;font-weight:600;
+    color:var(--ink);
+    padding:12px 14px;
+    border:1.5px solid var(--line);
+    border-radius:10px;
+    background:var(--paper);
+    transition:border-color .15s, box-shadow .15s;
+    appearance:none;
+  }
+  .select-wrap{position:relative}
+  .select-wrap::after{
+    content:"";position:absolute;right:16px;top:50%;
+    width:9px;height:9px;
+    border-right:2px solid var(--brass-deep);
+    border-bottom:2px solid var(--brass-deep);
+    transform:translateY(-70%) rotate(45deg);
+    pointer-events:none;
+  }
+  select:focus,input:focus{
+    outline:none;border-color:var(--brass);
+    box-shadow:0 0 0 3px rgba(184,134,11,.18);
+  }
+  .serving-badge{
+    justify-self:end;text-align:center;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:10px 20px;min-width:130px;
+  }
+  .serving-badge .num{
+    font-family:'Marcellus',serif;
+    font-size:2rem;color:var(--brass-deep);
+    line-height:1.1;
+  }
+  .serving-badge .lbl{
+    font-size:.72rem;font-weight:700;
+    letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+
+  /* ---------- Read-first notice ---------- */
+  .read-first{
+    margin-top:22px;
+    display:flex;align-items:flex-start;gap:12px;
+    background:#fdf6e7;
+    border:1px solid #e8d5a8;
+    border-left:4px solid var(--brass);
+    border-radius:12px;
+    padding:14px 18px;
+    color:var(--ink-soft);
+    font-size:.95rem;
+  }
+  .read-first strong{color:var(--brass-deep)}
+  .read-first-icon{font-size:1.2rem;line-height:1.3}
+
+  /* ---------- Tabs ---------- */
+  .tab-bar{
+    display:flex;gap:8px;
+    margin-top:30px;
+    border-bottom:2px solid var(--line);
+  }
+  .tab{
+    font:inherit;font-weight:700;font-size:.98rem;
+    padding:13px 22px;
+    background:transparent;color:var(--ink-soft);
+    border:none;border-bottom:3px solid transparent;
+    margin-bottom:-2px;
+    cursor:pointer;
+    border-radius:10px 10px 0 0;
+    transition:color .15s, background .15s, border-color .15s;
+  }
+  .tab:hover{background:var(--gold-tint);color:var(--ink)}
+  .tab.active{
+    color:var(--brass-deep);
+    border-bottom-color:var(--brass);
+    background:var(--gold-tint);
+  }
+  .tab:focus-visible{outline:3px solid rgba(184,134,11,.4);outline-offset:-3px}
+  .tab-panel{display:none}
+  .tab-panel.active{display:block;animation:panelIn .22s ease}
+  @keyframes panelIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* quantity chip inside process steps */
+  .step-qty{
+    display:inline-block;
+    background:var(--paper);
+    border:1px solid var(--brass);
+    color:var(--brass-deep);
+    font-weight:700;font-style:normal;
+    font-variant-numeric:tabular-nums;
+    font-size:.85rem;
+    padding:1px 9px;border-radius:999px;
+    margin:0 2px;white-space:nowrap;
+  }
+  .step-qty.pref{border-color:var(--line);color:var(--ink-soft);font-weight:600}
+
+  /* ---------- Section headings ---------- */
+  .section-head{
+    display:flex;align-items:center;gap:14px;
+    margin:40px 0 16px;
+  }
+  .section-head h2{
+    font-family:'Marcellus',serif;
+    font-size:1.35rem;font-weight:400;
+    white-space:nowrap;
+  }
+  .section-head .rule{
+    flex:1;height:1px;background:var(--line);position:relative;
+  }
+  .section-head .rule::before{
+    content:"✦";position:absolute;right:0;top:50%;
+    transform:translate(0,-55%);
+    color:var(--brass);font-size:.7rem;background:var(--paper);padding-left:8px;
+  }
+
+  /* ---------- Table ---------- */
+  .table-card{
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+    box-shadow:var(--shadow);
+    background:var(--paper);
+  }
+  table{width:100%;border-collapse:collapse}
+  thead th{
+    background:var(--oasis);color:#fff;
+    text-align:left;
+    font-size:.78rem;font-weight:700;
+    letter-spacing:.14em;text-transform:uppercase;
+    padding:13px 18px;
+  }
+  thead th:last-child{text-align:right}
+  tbody td{
+    padding:13px 18px;
+    border-top:1px solid var(--line);
+    font-size:1rem;
+  }
+  tbody tr:nth-child(even){background:var(--paper-warm)}
+  tbody tr:hover{background:var(--gold-tint)}
+  .ing-name{display:flex;align-items:center;gap:12px;font-weight:600}
+  .ing-icon{
+    flex:0 0 auto;width:34px;height:34px;
+    display:grid;place-items:center;
+    background:var(--gold-tint);
+    border:1px solid var(--line);
+    border-radius:9px;font-size:1.05rem;
+  }
+  .ing-note{display:block;font-weight:400;font-size:.78rem;color:var(--ink-soft);margin-top:1px}
+  .qty{
+    text-align:right;font-weight:700;
+    font-variant-numeric:tabular-nums;
+    color:var(--brass-deep);
+    white-space:nowrap;font-size:1.05rem;
+  }
+  tr.rice-row td{background:#f2f6f2}
+  tr.rice-row .qty{color:var(--oasis)}
+  .qty-pref{
+    font-weight:500;font-style:italic;
+    color:var(--ink-soft);font-size:.95rem;
+  }
+  tr.group-row td{
+    background:var(--paper);
+    font-family:'Marcellus',serif;
+    font-size:.95rem;letter-spacing:.1em;
+    color:var(--oasis);
+    padding:9px 18px;
+    border-top:1px solid var(--line);
+  }
+
+  /* ---------- Cooking process ---------- */
+  .process-card{
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    background:var(--paper);
+    box-shadow:var(--shadow);
+    padding:10px 26px;
+  }
+  .process-list{
+    list-style:none;
+    counter-reset:step;
+  }
+  .process-list li{
+    counter-increment:step;
+    position:relative;
+    padding:16px 0 16px 58px;
+    border-bottom:1px solid var(--line);
+    color:var(--ink-soft);
+    font-size:.98rem;
+  }
+  .process-list li:last-child{border-bottom:none}
+  .process-list li strong{color:var(--ink);font-weight:700}
+  .process-list li::before{
+    content:counter(step);
+    position:absolute;left:6px;top:14px;
+    width:36px;height:36px;
+    display:grid;place-items:center;
+    background:var(--gold-tint);
+    border:1.5px solid var(--brass);
+    border-radius:50%;
+    color:var(--brass-deep);
+    font-family:'Marcellus',serif;
+    font-size:1rem;
+  }
+  .process-list li.dum-step::before{
+    background:var(--oasis);border-color:var(--oasis);color:#fff; /* dum step highlighted */
+  }
+  .process-list li.taste-step{
+    background:var(--gold-tint);
+    border-radius:10px;
+    margin:4px -10px;
+    padding-left:68px;padding-right:14px;
+    border-bottom:none;
+  }
+  .process-list li.taste-step::before{
+    left:16px;
+    background:var(--brass);border-color:var(--brass);color:#fff;
+  }
+  .process-list li.taste-step + li{border-top:1px solid var(--line)}
+  @media (max-width:440px){
+    .process-card{padding:6px 16px}
+    .process-list li{padding-left:48px}
+    .process-list li::before{width:30px;height:30px;font-size:.9rem}
+    .process-list li.taste-step{margin:4px -6px;padding-left:54px;padding-right:10px}
+    .process-list li.taste-step::before{left:12px}
+  }
+
+  /* ---------- Notes ---------- */
+  .notes-card{
+    margin-top:26px;
+    background:var(--paper-warm);
+    border:1px solid var(--line);
+    border-left:4px solid var(--brass);
+    border-radius:12px;
+    padding:20px 24px;
+  }
+  .notes-card h3{
+    font-family:'Marcellus',serif;font-weight:400;
+    font-size:1.1rem;margin-bottom:10px;
+  }
+  .notes-card ul{list-style:none}
+  .notes-card li{
+    position:relative;padding:5px 0 5px 24px;
+    color:var(--ink-soft);font-size:.95rem;
+  }
+  .notes-card li::before{
+    content:"✦";position:absolute;left:2px;top:6px;
+    color:var(--brass);font-size:.72rem;
+  }
+
+  /* ---------- Actions ---------- */
+  .actions{
+    display:flex;gap:12px;flex-wrap:wrap;
+    margin-top:28px;
+  }
+  .btn{
+    font:inherit;font-weight:700;font-size:.95rem;
+    padding:12px 24px;border-radius:10px;
+    border:1.5px solid transparent;
+    cursor:pointer;
+    display:inline-flex;align-items:center;gap:9px;
+    transition:transform .12s, box-shadow .12s, background .15s;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--oasis);color:#fff}
+  .btn-primary:hover{background:#33503b;box-shadow:0 6px 16px rgba(62,92,70,.28)}
+  .btn-gold{background:var(--brass);color:#fff}
+  .btn-gold:hover{background:var(--brass-deep);box-shadow:0 6px 16px rgba(184,134,11,.28)}
+  .btn-ghost{background:var(--paper);color:var(--ink);border-color:var(--line)}
+  .btn-ghost:hover{border-color:var(--brass);color:var(--brass-deep)}
+  .btn:focus-visible{outline:3px solid rgba(184,134,11,.4);outline-offset:2px}
+
+  footer{
+    border-top:1px solid var(--line);
+    text-align:center;
+    padding:22px;color:var(--ink-soft);font-size:.85rem;
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:760px){
+    .control-card{grid-template-columns:1fr}
+    .serving-badge{justify-self:stretch}
+    thead th,tbody td{padding:11px 12px}
+    .ing-icon{width:30px;height:30px;font-size:.95rem}
+    .qty{font-size:.98rem}
+  }
+  @media (max-width:440px){
+    .header-inner{padding:28px 18px 24px}
+    main{padding:24px 14px 56px}
+    .ing-note{display:none}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important}
+  }
+
+  /* ---------- Print ---------- */
+  @media print{
+    .top-actions,.control-card .field,.geo-band,footer,.tab-bar{display:none!important}
+    .tab-panel{display:block!important}
+    .site-header,.table-card,.notes-card,.control-card,.process-card{box-shadow:none;border-color:#ccc}
+    body{background:#fff}
+    thead th{background:#3e5c46!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    tbody tr:nth-child(even){background:#f7f5f0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .control-card{padding:14px 20px}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="geo-band" aria-hidden="true"></div>
+  <div class="header-inner">
+    <div class="star-mark" aria-hidden="true">
+      <!-- Eight-pointed khatam star -->
+      <svg width="64" height="64" viewBox="0 0 100 100">
+        <g fill="none" stroke="#b8860b" stroke-width="3">
+          <rect x="22" y="22" width="56" height="56"/>
+          <rect x="22" y="22" width="56" height="56" transform="rotate(45 50 50)"/>
+        </g>
+        <circle cx="50" cy="50" r="9" fill="#3e5c46"/>
+      </svg>
+    </div>
+    <div class="title-block">
+      <h1>Mandi Recipe Calculator</h1>
+      <div class="sub">Kuzhi Mandi · Professional Kitchen Scaling</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Controls -->
+  <section class="control-card" aria-label="Recipe controls">
+    <div class="field">
+      <label for="riceSelect">Rice Quantity (kg)</label>
+      <div class="select-wrap">
+        <select id="riceSelect">
+          <option value="1">1 kg</option>
+          <option value="2">2 kg</option>
+          <option value="3">3 kg</option>
+          <option value="4">4 kg</option>
+          <option value="5">5 kg</option>
+          <option value="6" selected>6 kg — Base Recipe</option>
+          <option value="7">7 kg</option>
+          <option value="8">8 kg</option>
+          <option value="9">9 kg</option>
+          <option value="10">10 kg</option>
+          <option value="custom">Custom…</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" id="customField" style="display:none">
+      <label for="customRice">Custom Quantity (kg)</label>
+      <input type="number" id="customRice" min="0.5" max="100" step="0.5" placeholder="e.g. 12.5" />
+    </div>
+    <div class="serving-badge" aria-live="polite">
+      <div class="num" id="badgeQty">6 kg</div>
+      <div class="lbl">Rice Selected</div>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-gold" id="pdfBtn">📄&nbsp;Download PDF</button>
+      <button class="btn btn-ghost" id="resetBtn">↺&nbsp;Reset</button>
+    </div>
+  </section>
+
+  <!-- Read-first notice -->
+  <div class="read-first" role="note">
+    <span class="read-first-icon" aria-hidden="true">📖</span>
+    <span><strong>Read all instructions before starting.</strong> Go through the complete cooking process and kitchen notes first — once the rice is added, seasoning cannot be corrected.</span>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tab-bar" role="tablist" aria-label="Recipe views">
+    <button class="tab active" id="tab-process" role="tab" aria-selected="true" aria-controls="panel-process">🔥&nbsp;Cooking Process</button>
+    <button class="tab" id="tab-measure" role="tab" aria-selected="false" aria-controls="panel-measure">⚖️&nbsp;Scaled Measurements</button>
+  </div>
+
+  <!-- Panel: Cooking Process -->
+  <section id="panel-process" class="tab-panel active" role="tabpanel" aria-labelledby="tab-process">
+    <div class="section-head">
+      <h2>Mandi Rice Cooking Process</h2>
+      <div class="rule"></div>
+    </div>
+
+    <div class="process-card">
+      <ol class="process-list" id="processList" aria-live="polite"><!-- rendered by JS with scaled quantities --></ol>
+    </div>
+  </section>
+
+  <!-- Panel: Scaled Measurements -->
+  <section id="panel-measure" class="tab-panel" role="tabpanel" aria-labelledby="tab-measure">
+    <div class="section-head">
+      <h2>Scaled Ingredients</h2>
+      <div class="rule"></div>
+    </div>
+
+    <div class="table-card">
+      <table id="recipeTable" aria-live="polite">
+        <thead>
+          <tr><th>Ingredient</th><th>Required Quantity</th></tr>
+        </thead>
+        <tbody id="tableBody"><!-- rendered by JS --></tbody>
+      </table>
+    </div>
+
+  </section>
+
+  <!-- Kitchen Notes (shared — always visible under both tabs) -->
+  <div class="notes-card">
+    <h3>Kitchen Notes</h3>
+    <ul>
+      <li>Salt quantity may need adjustment depending on the salt brand and type.</li>
+      <li>Green chilli quantity should be adjusted according to the desired spice level.</li>
+      <li>Garlic paste should be non-concentrated and mixed with less than 10% water.</li>
+      <li>Whole spices (Star Flower, Dried Lemon, and Cardamom) are added mainly for aroma and flavor.</li>
+      <li>Whole spices have no fixed quantity — add as per your preference. A small minimum amount is recommended for flavor, or they can be skipped entirely.</li>
+      <li>Ghee is poured on top just before the dum stage.</li>
+      <li>All values are rounded to practical cooking measurements (nearest gram, 5 ml, or 0.1 litre).</li>
+    </ul>
+  </div>
+</main>
+
+<footer>Base recipe calibrated for 6 kg rice · Scaled Quantity = (Selected Rice ÷ 6) × Base Quantity</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  const BASE_KG = 6;
+
+  /*
+    unit types:
+      kg     -> round 0.01 kg (display up to 2 dp)
+      g      -> nearest gram; >=1000 g shown as kg
+      g5     -> nearest 5 g (for large amounts)
+      ml     -> nearest 5 ml; >=1000 ml shown as L
+      L      -> nearest 0.1 L
+      pc     -> nearest 0.5 piece
+  */
+  const INGREDIENTS = [
+    {group:"Rice"},
+    {name:"Rice", icon:"🍚", base:6, unit:"kg", rice:true},
+
+    {group:"Whole Spices — aroma & flavor"},
+    {name:"Star Flower", icon:"✳️", pref:true, note:"Star anise · optional, as per preference"},
+    {name:"Dried Lemon", icon:"🍋", pref:true, note:"Black lemon (loomi) · optional, as per preference"},
+    {name:"Cardamom", icon:"🌿", pref:true, note:"Green pods · optional, as per preference"},
+
+    {group:"Cooking Ingredients"},
+    {name:"Oil", icon:"🫒", base:1200, unit:"ml"},
+    {name:"Onion", icon:"🧅", base:[500,750], unit:"g5"},
+    {name:"Salt", icon:"🧂", base:160, unit:"g", note:"Adjust based on salt type"},
+    {name:"Tasting Salt", icon:"✨", base:120, unit:"g"},
+    {name:"Mandi Masala", icon:"🥘", base:100, unit:"g"},
+    {name:"Garlic Paste", icon:"🧄", base:500, unit:"g", note:"Non-concentrated · <10% water"},
+    {name:"Green Chilli", icon:"🌶️", base:[200,250], unit:"g5", note:"Adjust to spice level"},
+    {name:"Water", icon:"💧", base:[8.5,9.0], unit:"L"},
+    {name:"Milk", icon:"🥛", base:500, unit:"ml"},
+    {name:"Fresh Cream", icon:"🍦", base:300, unit:"g"},
+    {name:"Butter", icon:"🧈", base:100, unit:"g"},
+    {name:"Ghee", icon:"🫕", base:150, unit:"ml", note:"Pour on top before dum"}
+  ];
+
+  const riceSelect  = document.getElementById("riceSelect");
+  const customField = document.getElementById("customField");
+  const customRice  = document.getElementById("customRice");
+  const tableBody   = document.getElementById("tableBody");
+  const processList = document.getElementById("processList");
+  const badgeQty    = document.getElementById("badgeQty");
+
+  /* ---------- formatting helpers ---------- */
+  const trim = n => {
+    const s = (Math.round(n*100)/100).toFixed(2);
+    return s.replace(/\.?0+$/,"");
+  };
+
+  function fmt(value, unit){
+    switch(unit){
+      case "kg": return trim(value)+" kg";
+      case "g": {
+        const g = Math.round(value);
+        return g >= 1000 ? trim(g/1000)+" kg" : g+" g";
+      }
+      case "g5": {
+        const g = Math.round(value/5)*5;
+        return g >= 1000 ? trim(g/1000)+" kg" : g+" g";
+      }
+      case "ml": {
+        const ml = Math.round(value/5)*5;
+        return ml >= 1000 ? trim(ml/1000)+" L" : ml+" ml";
+      }
+      case "L": return trim(Math.round(value*10)/10)+" L";
+      case "pc": {
+        let p = Math.round(value);
+        if (p < 1) p = 1;                   // always at least 1 whole piece for convenience
+        return p+(p === 1 ? " piece" : " pieces");
+      }
+      default: return trim(value);
+    }
+  }
+
+  function scaled(base, factor, unit){
+    if (Array.isArray(base)){
+      const lo = fmt(base[0]*factor, unit);
+      const hi = fmt(base[1]*factor, unit);
+      return lo === hi ? lo : lo+" – "+hi;
+    }
+    return fmt(base*factor, unit);
+  }
+
+  /* ---------- state ---------- */
+  function currentKg(){
+    if (riceSelect.value === "custom"){
+      const v = parseFloat(customRice.value);
+      return (isFinite(v) && v > 0) ? Math.min(v, 100) : null;
+    }
+    return parseFloat(riceSelect.value);
+  }
+
+  /* map of ingredient name -> formatted scaled quantity */
+  function qtyMap(kg){
+    const factor = kg / BASE_KG;
+    const map = {};
+    for (const item of INGREDIENTS){
+      if (item.group || item.pref) continue;
+      map[item.name] = item.rice ? fmt(kg,"kg") : scaled(item.base, factor, item.unit);
+    }
+    return map;
+  }
+
+  /* ---------- cooking process (quantities injected per selected rice) ---------- */
+  const chip = q => `<span class="step-qty">${q}</span>`;
+  const prefChip = `<span class="step-qty pref">as per preference</span>`;
+
+  function processSteps(q){
+    return [
+      {html:`<strong>Heat the oil</strong> ${chip(q["Oil"])} in a large cooking vessel.`,
+       text:`Heat the oil (${q["Oil"]}) in a large cooking vessel.`},
+      {html:`<strong>Add the whole spices</strong> — Star Flower, Dried Lemon, Cardamom, and any other preferred whole spices ${prefChip} — and sauté until they release their aroma.`,
+       text:`Add the whole spices — Star Flower, Dried Lemon, Cardamom, and any other preferred whole spices (as per preference) — and sauté until they release their aroma.`},
+      {html:`<strong>Add the onions</strong> ${chip(q["Onion"])} and cook until they become soft and lightly golden.`,
+       text:`Add the onions (${q["Onion"]}) and cook until they become soft and lightly golden.`},
+      {html:`<strong>Add the salt</strong> ${chip(q["Salt"])}, <strong>Mandi Masala</strong> ${chip(q["Mandi Masala"])}, and <strong>tasting salt</strong> ${chip(q["Tasting Salt"])}, then mix thoroughly until all the spices are well combined and there are no lumps.`,
+       text:`Add the salt (${q["Salt"]}), Mandi Masala (${q["Mandi Masala"]}), and tasting salt (${q["Tasting Salt"]}), then mix thoroughly until all the spices are well combined and there are no lumps.`},
+      {html:`<strong>Add the garlic paste</strong> ${chip(q["Garlic Paste"])} and <strong>chilli paste</strong> ${chip(q["Green Chilli"])}, and sauté for 2–3 minutes until the raw aroma disappears and the mixture is well incorporated.`,
+       text:`Add the garlic paste (${q["Garlic Paste"]}) and chilli paste (${q["Green Chilli"]}), and sauté for 2–3 minutes until the raw aroma disappears and the mixture is well incorporated.`},
+      {html:`<strong>Pour in the water</strong> ${chip(q["Water"])} and bring it to a rolling boil.`,
+       text:`Pour in the water (${q["Water"]}) and bring it to a rolling boil.`},
+      {taste:true,
+       html:`<strong>Taste the stock before adding the rice</strong> — if salt is less, add more salt; if spice is less, add more chilli based on the desired spiciness. The stock should taste slightly stronger than needed, as the rice will absorb the flavor.`,
+       text:`Taste the stock before adding the rice — if salt is less, add more salt; if spice is less, add more chilli based on the desired spiciness. The stock should taste slightly stronger than needed, as the rice will absorb the flavor.`},
+      {html:`<strong>Add the rice</strong> ${chip(q["Rice"])} and cook until it is approximately 60% cooked.`,
+       text:`Add the rice (${q["Rice"]}) and cook until it is approximately 60% cooked.`},
+      {html:`<strong>Add the milk</strong> ${chip(q["Milk"])}, <strong>fresh cream</strong> ${chip(q["Fresh Cream"])}, and <strong>butter</strong> ${chip(q["Butter"])}, then mix gently without breaking the rice grains.`,
+       text:`Add the milk (${q["Milk"]}), fresh cream (${q["Fresh Cream"]}), and butter (${q["Butter"]}), then mix gently without breaking the rice grains.`},
+      {dum:true,
+       html:`<strong>Cover the vessel tightly</strong> and cook on dum (sealed steam cooking) until the rice is fully cooked and the flavors are fully absorbed.`,
+       text:`Cover the vessel tightly and cook on dum (sealed steam cooking) until the rice is fully cooked and the flavors are fully absorbed.`},
+      {html:`<strong>Drizzle ghee</strong> ${chip(q["Ghee"])} evenly over the rice just before serving.`,
+       text:`Drizzle ghee (${q["Ghee"]}) evenly over the rice just before serving.`},
+      {html:`<strong>Gently fluff the rice</strong> and serve hot.`,
+       text:`Gently fluff the rice and serve hot.`}
+    ];
+  }
+
+  /* ---------- render ---------- */
+  function buildRows(kg){
+    const factor = kg / BASE_KG;
+    return INGREDIENTS.map(item => {
+      if (item.group) return {group:item.group};
+      if (item.pref) return {
+        name: item.name,
+        icon: item.icon,
+        note: item.note || "",
+        qty: "As per preference",
+        pref: true
+      };
+      return {
+        name: item.name,
+        icon: item.icon,
+        note: item.note || "",
+        qty: item.rice ? fmt(kg,"kg") : scaled(item.base, factor, item.unit),
+        rice: !!item.rice
+      };
+    });
+  }
+
+  function render(){
+    const kg = currentKg();
+    if (kg == null){
+      badgeQty.textContent = "— kg";
+      tableBody.innerHTML =
+        '<tr><td colspan="2" style="text-align:center;color:#6b6257;padding:26px">Enter a custom rice quantity to calculate the recipe.</td></tr>';
+      processList.innerHTML =
+        '<li style="padding-left:6px;color:#6b6257">Enter a custom rice quantity to see the cooking process with scaled amounts.</li>';
+      return;
+    }
+    badgeQty.textContent = trim(kg)+" kg";
+
+    // measurements table
+    const rows = buildRows(kg);
+    let html = "";
+    for (const r of rows){
+      if (r.group){
+        html += `<tr class="group-row"><td colspan="2">${r.group}</td></tr>`;
+        continue;
+      }
+      html += `<tr${r.rice ? ' class="rice-row"' : ""}>
+        <td><span class="ing-name"><span class="ing-icon" aria-hidden="true">${r.icon}</span>
+          <span>${r.name}${r.note ? `<span class="ing-note">${r.note}</span>` : ""}</span></span></td>
+        <td class="qty${r.pref ? " qty-pref" : ""}">${r.qty}</td></tr>`;
+    }
+    tableBody.innerHTML = html;
+
+    // cooking process with scaled quantities
+    const steps = processSteps(qtyMap(kg));
+    processList.innerHTML = steps.map(s =>
+      `<li${s.taste ? ' class="taste-step"' : s.dum ? ' class="dum-step"' : ""}>${s.html}</li>`
+    ).join("");
+  }
+
+  /* ---------- tabs ---------- */
+  const tabMeasure = document.getElementById("tab-measure");
+  const tabProcess = document.getElementById("tab-process");
+  const panelMeasure = document.getElementById("panel-measure");
+  const panelProcess = document.getElementById("panel-process");
+
+  function switchTab(which){
+    const measure = which === "measure";
+    tabMeasure.classList.toggle("active", measure);
+    tabProcess.classList.toggle("active", !measure);
+    tabMeasure.setAttribute("aria-selected", measure);
+    tabProcess.setAttribute("aria-selected", !measure);
+    panelMeasure.classList.toggle("active", measure);
+    panelProcess.classList.toggle("active", !measure);
+  }
+  tabMeasure.addEventListener("click", () => switchTab("measure"));
+  tabProcess.addEventListener("click", () => switchTab("process"));
+  switchTab("process"); // Cooking Process is the default view
+
+  /* ---------- events ---------- */
+  riceSelect.addEventListener("change", () => {
+    const isCustom = riceSelect.value === "custom";
+    customField.style.display = isCustom ? "block" : "none";
+    if (isCustom) customRice.focus();
+    render();
+  });
+  customRice.addEventListener("input", render);
+
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    riceSelect.value = "6";
+    customRice.value = "";
+    customField.style.display = "none";
+    render();
+  });
+
+  /* ---------- PDF ---------- */
+  document.getElementById("pdfBtn").addEventListener("click", () => {
+    const kg = currentKg();
+    if (kg == null){ alert("Please enter a valid custom rice quantity first."); return; }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({unit:"pt", format:"a4"});
+    const pageW = doc.internal.pageSize.getWidth();
+
+    // header band
+    doc.setFillColor(62,92,70);
+    doc.rect(0,0,pageW,64,"F");
+    doc.setTextColor(255,255,255);
+    doc.setFont("times","normal");
+    doc.setFontSize(22);
+    doc.text("Mandi Recipe Calculator", 40, 40);
+    doc.setFont("helvetica","normal");
+    doc.setFontSize(10);
+    doc.setTextColor(246,239,226);
+    doc.text("Kuzhi Mandi · Professional Kitchen Scaling", 40, 55);
+
+    doc.setTextColor(43,38,32);
+    doc.setFontSize(12);
+    doc.text(`Rice Quantity: ${trim(kg)} kg   ·   Scale Factor: ${trim(kg/BASE_KG)}× base (6 kg)`, 40, 90);
+    doc.setFontSize(9.5);
+    doc.setTextColor(143,101,8);
+    doc.text("Read all instructions before starting — once the rice is added, seasoning cannot be corrected.", 40, 104);
+
+    const body = buildRows(kg)
+      .filter(r => !r.group)
+      .map(r => [r.name, r.qty]);
+
+    doc.autoTable({
+      startY: 116,
+      head: [["Ingredient","Required Quantity"]],
+      body,
+      theme: "grid",
+      styles: {font:"helvetica", fontSize:10.5, cellPadding:6, textColor:[43,38,32]},
+      headStyles: {fillColor:[62,92,70], textColor:255, fontStyle:"bold"},
+      alternateRowStyles: {fillColor:[251,248,243]},
+      columnStyles: {1:{halign:"right", fontStyle:"bold", textColor:[143,101,8]}},
+      margin: {left:40, right:40}
+    });
+
+    let y = doc.lastAutoTable.finalY + 24;
+    doc.setFont("times","normal"); doc.setFontSize(13);
+    doc.text("Kitchen Notes", 40, y); y += 14;
+    doc.setFont("helvetica","normal"); doc.setFontSize(9.5);
+    doc.setTextColor(107,98,87);
+    const notes = [
+      "Salt quantity may need adjustment depending on the salt brand and type.",
+      "Green chilli quantity should be adjusted according to the desired spice level.",
+      "Garlic paste should be non-concentrated and mixed with less than 10% water.",
+      "Whole spices (Star Flower, Dried Lemon, Cardamom) are added mainly for aroma and flavor.",
+      "Whole spices have no fixed quantity — add as per preference; a small minimum amount is recommended for flavor, or skip entirely.",
+      "Ghee is poured on top just before the dum stage.",
+      "Values rounded to practical cooking measurements (nearest gram, 5 ml, or 0.1 litre)."
+    ];
+    for (const n of notes){
+      const lines = doc.splitTextToSize("• "+n, pageW-80);
+      doc.text(lines, 40, y);
+      y += lines.length*12 + 3;
+    }
+
+    // Cooking process
+    const pageH = doc.internal.pageSize.getHeight();
+    const steps = processSteps(qtyMap(kg)).map(s => s.text);
+    y += 14;
+    if (y > pageH - 120){ doc.addPage(); y = 60; }
+    doc.setFont("times","normal"); doc.setFontSize(13);
+    doc.setTextColor(43,38,32);
+    doc.text("Mandi Rice Cooking Process", 40, y); y += 16;
+    doc.setFont("helvetica","normal"); doc.setFontSize(9.5);
+    doc.setTextColor(107,98,87);
+    steps.forEach((s, i) => {
+      const lines = doc.splitTextToSize(`${i+1}.  ${s}`, pageW-80);
+      if (y + lines.length*12 > pageH - 50){ doc.addPage(); y = 60; }
+      doc.text(lines, 40, y);
+      y += lines.length*12 + 4;
+    });
+
+    doc.save(`mandi-recipe-${trim(kg)}kg.pdf`);
+  });
+
+  /* ---------- init ---------- */
+  render();
+})();
+</script>
+</body>
+</html>
